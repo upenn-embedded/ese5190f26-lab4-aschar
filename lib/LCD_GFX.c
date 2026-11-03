@@ -2,11 +2,13 @@
  * LCD_GFX.c
  *
  * Created: 9/20/2021 6:54:25 PM
- *  Author: You
+ *  Author: Aditri Schar
  */ 
 
 #include "LCD_GFX.h"
 #include "ST7735.h"
+#include <stdlib.h>
+#include <stdint.h>
 
 /******************************************************************************
 * Local Functions
@@ -164,7 +166,7 @@ void LCD_drawLine(short x0,short y0,short x1,short y1,uint16_t c)
 void LCD_drawBlock(uint8_t x0, uint8_t y0, uint8_t x1, uint8_t y1,uint16_t color)
 {
 	// Pixels to fill block
-	unit32_t totalpixels = (x1 - x0 + 1) * (y1 - y0 + 1);
+	uint32_t totalpixels = (x1 - x0 + 1) * (y1 - y0 + 1);
 
 	// Set active window across entire boundary
 	LCD_setAddr(x0, y0, x1, y1);
@@ -193,5 +195,24 @@ void LCD_setScreen(uint16_t color)
 *****************************************************************************/
 void LCD_drawString(uint8_t x, uint8_t y, char* str, uint16_t fg, uint16_t bg)
 {
-	// Fill this out
+	// Track curson coordinates
+	uint8_t currentX = x;
+	uint8_t currentY = y;
+
+	// Iterate through characters
+	while (*str != '\0') {
+		// handle newline 
+		if (*str == '\n') {
+			currentY += 8; // height of standard font lines
+			currentX = x;
+		}
+		else{
+			// Draw character
+			LCD_drawChar(currentX, currentY, *str, fg, bg);
+
+			// Next character move: character width (5x) + spacing(1x)
+			currentX += 6;
+		}
+		str++;
+	}
 }
