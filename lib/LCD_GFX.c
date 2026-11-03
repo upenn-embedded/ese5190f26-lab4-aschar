@@ -76,8 +76,43 @@ void LCD_drawChar(uint8_t x, uint8_t y, uint16_t character, uint16_t fColor, uin
 void LCD_drawCircle(uint8_t x0, uint8_t y0, uint8_t radius,uint16_t color)
 {
 	// Fill this out
-}
+	int x = radius;
+	int y = 0;
+	int err = 0;
 
+	// Compute octants symmetrically
+	while (x >= y){
+		// Plot the 8 pixels around center (x0, y0)
+		// Quadrant 1 +x - y
+		LCD_drawPixel(x0 + x, y0 - y, color); 
+		LCD_drawPixel(x0 + y, y0 - x, color);
+
+		// Quadrant 2 -x -y
+		LCD_drawPixel(x0 - x, y0 - y, color);
+		LCD_drawPixel(x0 - y, y0 - x, color);
+
+		//Quadrant 3 -x +y
+		LCD_drawPixel(x0 - x, y0 + y, color);
+		LCD_drawPixel(x0 - y, y0 + x, color);
+
+		// Quadrant 4 +x +y
+		LCD_drawPixel(x0 + x, y0 + y, color);
+		LCD_drawPixel(x0 + y, y0 + x, color);
+
+		// Bresenham's circle algorithm
+		// Veritical Step - inside circle
+		if (err <= 0) {
+			y++;
+			err += 2 * y + 1;
+		}
+
+		// Diagonal Step - outside circle
+		if (err > 0) {
+			x--;
+			err -= 2 * x + 1;
+		}
+	}
+}
 
 /**************************************************************************//**
 * @fn			void LCD_drawLine(short x0,short y0,short x1,short y1,uint16_t c)
@@ -87,6 +122,7 @@ void LCD_drawCircle(uint8_t x0, uint8_t y0, uint8_t radius,uint16_t color)
 void LCD_drawLine(short x0,short y0,short x1,short y1,uint16_t c)
 {
 	// Fill this out
+
 }
 
 
