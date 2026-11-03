@@ -182,7 +182,8 @@ void LCD_drawBlock(uint8_t x0, uint8_t y0, uint8_t x1, uint8_t y1,uint16_t color
 *****************************************************************************/
 void LCD_setScreen(uint16_t color) 
 {
-	// Fill this out
+	// Block fill entire screen (0,0) to max
+	LCD_drawBlock(0, 0, LCD_WIDTH - 1, LCD_HEIGHT - 1, color);
 }
 
 /**************************************************************************//**
