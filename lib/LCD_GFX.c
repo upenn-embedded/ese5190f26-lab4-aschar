@@ -75,7 +75,6 @@ void LCD_drawChar(uint8_t x, uint8_t y, uint16_t character, uint16_t fColor, uin
 *****************************************************************************/
 void LCD_drawCircle(uint8_t x0, uint8_t y0, uint8_t radius,uint16_t color)
 {
-	// Fill this out
 	int x = radius;
 	int y = 0;
 	int err = 0;
@@ -99,14 +98,13 @@ void LCD_drawCircle(uint8_t x0, uint8_t y0, uint8_t radius,uint16_t color)
 		LCD_drawPixel(x0 + x, y0 + y, color);
 		LCD_drawPixel(x0 + y, y0 + x, color);
 
-		// Bresenham's circle algorithm
-		// Veritical Step - inside circle
+		// Veritical Step - if inside circle
 		if (err <= 0) {
 			y++;
 			err += 2 * y + 1;
 		}
 
-		// Diagonal Step - outside circle
+		// Diagonal Step - if outside circle
 		if (err > 0) {
 			x--;
 			err -= 2 * x + 1;
@@ -121,8 +119,39 @@ void LCD_drawCircle(uint8_t x0, uint8_t y0, uint8_t radius,uint16_t color)
 *****************************************************************************/
 void LCD_drawLine(short x0,short y0,short x1,short y1,uint16_t c)
 {
-	// Fill this out
+	// Bersenham's Line Algorithm
 
+	// 1. Calculate coordinate differences
+	short dx = abs(x1 - x0);
+	short dy = abs(y1 - y0);
+
+	// 2. Determine step direction
+	short stepX = x0 < x1 ? 1 : -1;
+	short stepY = y0 < y1 ? 1 : -1;
+
+	// Bresenham's error
+	short error = dx - dy; 
+
+	// 3. Iterate through points until endpoint (x1, y1)
+	while (1) {
+		LCD_drawPixel(x0, y0, c); // current pixel
+
+		if (x0 == x1 && y0 == y1) {
+			break;
+		}
+
+		short e2 = error * 2;
+
+		// Adjust coordinates based on error
+		if (e2 > -dy) { // x step
+			error -= dy;
+			x0 += stepX;
+		}
+		if (e2 < dx) { // y step
+			error += dx;
+			y0 += stepY;
+		}
+	}
 }
 
 
