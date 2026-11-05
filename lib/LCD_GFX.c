@@ -81,36 +81,28 @@ void LCD_drawCircle(uint8_t x0, uint8_t y0, uint8_t radius,uint16_t color)
 	int y = 0;
 	int err = 0;
 
-	// Compute octants symmetrically
-	while (x >= y){
-		// Plot the 8 pixels around center (x0, y0)
-		// Quadrant 1 +x - y
-		LCD_drawPixel(x0 + x, y0 - y, color); 
-		LCD_drawPixel(x0 + y, y0 - x, color);
+	while (x >= y) {
+            // Draw + Fill circle (Horizontal Lines)
+            for (int i = x0 - x; i <= x0 + x; i++) {
+                LCD_drawPixel(i, y0 - y, color);    // Top half -x to +x
+                LCD_drawPixel(i, y0 + y, color);    // Bottom half -x to +x
+            }
+            for (int i = x0 - y; i <= x0 + y; i++) {
+                LCD_drawPixel(i, y0 - x, color);    // Upper cap -y to +y
+                LCD_drawPixel(i, y0 + x, color);    // Lower cap -y to +y
+            }
 
-		// Quadrant 2 -x -y
-		LCD_drawPixel(x0 - x, y0 - y, color);
-		LCD_drawPixel(x0 - y, y0 - x, color);
+            // Veritical Step - if inside circle
+            if (err <= 0) {
+				y++;
+				err += 2 * y + 1;
+            }
 
-		//Quadrant 3 -x +y
-		LCD_drawPixel(x0 - x, y0 + y, color);
-		LCD_drawPixel(x0 - y, y0 + x, color);
-
-		// Quadrant 4 +x +y
-		LCD_drawPixel(x0 + x, y0 + y, color);
-		LCD_drawPixel(x0 + y, y0 + x, color);
-
-		// Veritical Step - if inside circle
-		if (err <= 0) {
-			y++;
-			err += 2 * y + 1;
-		}
-
-		// Diagonal Step - if outside circle
-		if (err > 0) {
-			x--;
-			err -= 2 * x + 1;
-		}
+            // Diagonal Step - if outside circle
+            if (err > 0) {
+				x--;
+				err -= 2 * x + 1;
+            }
 	}
 }
 
@@ -195,7 +187,7 @@ void LCD_setScreen(uint16_t color)
 *****************************************************************************/
 void LCD_drawString(uint8_t x, uint8_t y, char* str, uint16_t fg, uint16_t bg)
 {
-	// Track curson coordinates
+	// Track cursor coordinates
 	uint8_t currentX = x;
 	uint8_t currentY = y;
 
