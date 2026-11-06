@@ -44,14 +44,14 @@
 #define BLYNK_PRINT Serial
 
 /* Fill-in your Template ID (only if using Blynk.Cloud) */
-#define BLYNK_TEMPLATE_ID           ".................." // FILL THIS OUT
-#define BLYNK_TEMPLATE_NAME         ".................." // FILL THIS OUT
-#define BLYNK_AUTH_TOKEN            ".................." // FILL THIS OUT
+#define BLYNK_TEMPLATE_ID           "TMPL2ghwnbHzo"
+#define BLYNK_TEMPLATE_NAME         "ESE5190 Lab4"
+#define BLYNK_AUTH_TOKEN            "8uc-EK73VRS1IMeIbWvzRQPHkI68Bg7-"
 
 // Your WiFi credentials.
 // Set password to "" for open networks.
-#define MY_SSID                     ".................." // FILL THIS OUT
-#define MY_PASSWORD                 ".................." // FILL THIS OUT
+#define MY_SSID                     "AirPennNet-Device"
+#define MY_PASSWORD                 "penn1740wifi"
 
 #include <WiFi.h>
 #include <WiFiClient.h>
@@ -61,10 +61,48 @@
 // Go to the Project Settings (nut icon).
 char auth[] = BLYNK_AUTH_TOKEN;
 
+const int PIN_UP = 10;
+const int PIN_DOWN = 12;
+
+#ifndef LED_BUILTIN
+#define LED_BUILTIN 13
+#endif
+
+BLYNK_WRITE(V0){
+  int value = param.asInt();  // 1 Button Press, 0 Release
+
+  digitalWrite(LED_BUILTIN, value); // Onboard LED on button press
+  digitalWrite(PIN_UP, value);  // Drive Pin 10
+
+  Serial.print("Blynk V0 (UP) State: ");
+  Serial.println(value);
+}
+
+BLYNK_WRITE(V1){
+  int value = param.asInt(); // 1 Button Press, 0 Release
+
+  digitalWrite(LED_BUILTIN, value); // Onboard LED on button press
+  digitalWrite(PIN_DOWN, value);  // Drive Pin 12
+
+  Serial.print("Blynk V1 (DOWN) State: ");
+  Serial.println(value);
+}
+
 void setup()
 {
   // Debug console
-  Serial.begin(9600);
+  Serial.begin(115200);
+
+  // Output pins
+  pinMode(LED_BUILTIN, OUTPUT);
+  pinMode(PIN_UP, OUTPUT);
+  pinMode(PIN_DOWN, OUTPUT);
+
+  // Default states
+  digitalWrite(LED_BUILTIN, LOW);
+  digitalWrite(PIN_UP, LOW);
+  digitalWrite(PIN_DOWN, LOW);
+
   Blynk.begin(auth, MY_SSID, MY_PASSWORD);
 }
 
