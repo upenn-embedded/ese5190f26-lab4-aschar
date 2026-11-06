@@ -63,11 +63,13 @@ char auth[] = BLYNK_AUTH_TOKEN;
 
 const int PIN_UP = 10;
 const int PIN_DOWN = 12;
+const int DIFFICULTY = 6;
 
 #ifndef LED_BUILTIN
 #define LED_BUILTIN 13
 #endif
 
+// paddle up
 BLYNK_WRITE(V0){
   int value = param.asInt();  // 1 Button Press, 0 Release
 
@@ -78,6 +80,7 @@ BLYNK_WRITE(V0){
   Serial.println(value);
 }
 
+// paddle down
 BLYNK_WRITE(V1){
   int value = param.asInt(); // 1 Button Press, 0 Release
 
@@ -86,6 +89,16 @@ BLYNK_WRITE(V1){
 
   Serial.print("Blynk V1 (DOWN) State: ");
   Serial.println(value);
+}
+
+// difficulty mode
+BLYNK_WRITE(V2){
+  int slider_value = param.asInt(); // 1 Button Press, 0 Release
+
+  digitalWrite(DIFFICULTY, slider_value ? HIGH : LOW);   // 0 = Easy (LOW), 1 = Hard (HIGH)
+
+  Serial.print("Slider Value: ");
+  Serial.println(slider_value);
 }
 
 void setup()
@@ -97,11 +110,13 @@ void setup()
   pinMode(LED_BUILTIN, OUTPUT);
   pinMode(PIN_UP, OUTPUT);
   pinMode(PIN_DOWN, OUTPUT);
+  pinMode(DIFFICULTY, OUTPUT);
 
   // Default states
   digitalWrite(LED_BUILTIN, LOW);
   digitalWrite(PIN_UP, LOW);
   digitalWrite(PIN_DOWN, LOW);
+  digitalWrite(DIFFICULTY, LOW);
 
   Blynk.begin(auth, MY_SSID, MY_PASSWORD);
 }

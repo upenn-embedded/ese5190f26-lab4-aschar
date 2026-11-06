@@ -59,11 +59,15 @@ void peripheral_init(void) {
     TCCR2B = (1 << CS21) | (1 << CS20); // 256 prescaler
     OCR2B = 0;      // Initial motor speed = 0
 
-    // ESP32
+    // ESP32 up down
     DDRC &= ~((1 << DDC4) | (1 << DDC5));
     PORTC &= ~((1 << PORTC4) | (1 << PORTC5));
 
-    // Physical button PC3
+    // ESP32 difficulty
+    DDRC &= ~(1 << DDC2);
+    PORTC |= (1 << PORTC2);
+
+    // Physical pause button PC3
     DDRC &= ~(1 << DDC3);
     PORTC |= (1 << PORTC3);
 }
@@ -219,8 +223,13 @@ void update_paddles(void) {
 // Update ball position
 void update_ball(void) {
     LCD_drawCircle(ball_x, ball_y, BALL_SIZE, WHITE);    // Erase ball
-    ball_x += ball_dx;
-    ball_y += ball_dy;
+
+    // ESP32 difficulty slider (1x = Easy(0), 2x = Hard(1))
+    uint8_t difficulty_mode = (PINC & (1 << PINC2)) ? 1 : 0;
+    int16_t speed_multiplier = difficulty_mode ? 2 : 1;
+
+    ball_x += ball_dx * speed_multiplier;
+    ball_y += ball_dy * speed_multiplier;
 
     // Bounce off Top/ Bottom walls
     if (ball_y - BALL_SIZE <= 0 || ball_y + BALL_SIZE >= LCD_HEIGHT) {
