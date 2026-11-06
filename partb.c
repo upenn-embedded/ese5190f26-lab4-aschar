@@ -1,5 +1,6 @@
 /*
  * ESE519_Lab4_Pong_Starter.c
+ * Part B
  *
  * Created: 9/21/2021 21:21:21 AM
  * Author : Aditri Schar
@@ -17,7 +18,7 @@
 #define PADDLE_WIDTH 4
 #define PADDLE_HEIGHT 20
 #define PADDLE_EDGE 2      // Distance from screen edge
-#define BALL_SIZE 5
+#define BALL_SIZE 3
 #define JOYSTICK_UP 300
 #define JOYSTICK_DOWN 700
 
@@ -31,13 +32,13 @@ static int16_t computer_x, computer_y;  // Computer paddle
 static int16_t computer_score;       // Computer score
 
 
-// Configure ADC, GPIO Pins, Buzzer (Timer 1), DC Motor (Timer 2)
+// Configure ADC, GPIO Pins, Buzzer, DC Motor
 void peripheral_init(void) {
     // LED pins PD1 Player, PD2 Computer
     DDRD |= (1 << DDD1) | (1 << DDD2);
     PORTD &= ~((1 << PORTD1) | (1 << PORTD2));
     
-    DDRD |= (1 << DDD5) | (1 << DDD3); // PD5 buzzer, PD3 motor
+    DDRD |= (1 << DDD5);    // PD5 buzzer
 
     // LCD backlight setup
     DDRD |= (1 << DDD6);
@@ -52,8 +53,9 @@ void peripheral_init(void) {
     DIDR0 |= (1 << ADC0D);
     ADCSRA |= (1 << ADEN);
 
-    // Timer 2 for DC motor on PD3 (Fast PWM Mode 3)
-    TCCR2A = (1 << WGM21) | (1 << WGM20);
+    // Timer 2 DC motor PD3 (Fast PWM Mode 3)
+    DDRD |= (1 << DDD3);
+    TCCR2A = (1 << COM2B1) | (1 << WGM21) | (1 << WGM20);
     TCCR2B = (1 << CS21) | (1 << CS20); // 256 prescaler
     OCR2B = 0;      // Initial motor speed = 0
 }
@@ -97,24 +99,20 @@ void flash_led(uint8_t player) {
 
 // Ramp DC motor spin celebration flag
 void motor_spin(void) {
-    TCCR2A |= (1 << COM2B1);    // Toggle OC2B
 
     // Gradually increase motor speed
-    for (int16_t speed = 0; speed < 256; speed += 5) {
+    for (int16_t speed = 0; speed <= 255; speed += 5) {
         OCR2B = (uint8_t)speed;
         _delay_ms(10);
     }
-
-    _delay_ms(500);     // Spin flag full speed
 
     // Gradual decrease motor speed
     for (int16_t speed = 255; speed >= 0; speed -= 5) {
         OCR2B = (uint8_t)speed;
         _delay_ms(10);
     }
-
-    TCCR2A &= ~(1 << COM2B1);
-    PORTD &= ~(1 << PORTD3);    // Force motor low
+    
+    OCR2B = 0;
 }
 
 // Reset ball position and velocity
@@ -186,7 +184,7 @@ void update_paddles(void) {
         LCD_drawBlock(player_x, player_y, player_x + PADDLE_WIDTH, player_y + PADDLE_HEIGHT, MAGENTA);
     }
 
-    // Computer AI Paddle tracking for Computer
+    // Paddle tracking for Computer
     int16_t old_computer_y = computer_y;
     int16_t paddle_center = computer_y + PADDLE_HEIGHT / 2;
 
@@ -274,12 +272,13 @@ int main(void)
         if (player_score >= WINNING_SCORE || computer_score >= WINNING_SCORE) {
             if (player_score >= WINNING_SCORE) {
                 LCD_drawString(10, LCD_HEIGHT / 2, "PLAYER WINS!", MAGENTA, WHITE);
+                motor_spin();       // Celebration
             }
             else {
-                LCD_drawString(10, LCD_HEIGHT / 2, "COMPUTER WINS!", YELLOW, WHITE);
+                LCD_drawString(10, LCD_HEIGHT / 2, "COMPUTER WINS!", GREEN, WHITE);
+                motor_spin();       // Celebration
             }
 
-            motor_spin();       // Spin Motor Flag Celebration
             _delay_ms(2000);    // Hold celebration for 2 seconds
             game_init();        // Reset game
         }
