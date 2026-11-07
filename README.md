@@ -30,6 +30,7 @@
 [partb.c](partb.c)
 
 ## Part C
+[Blynk](lab4_pong_blynk_skeleton/lab4_pong_blynk_skeleton.ino)
 
 ## Part D
 [partd.c](partd.c)
