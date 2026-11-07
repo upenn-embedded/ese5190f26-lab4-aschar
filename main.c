@@ -344,16 +344,6 @@ int main(void)
         }
 
         last_state = button_state;    // Update on each loop
-        
-        // TEMP DEBUG: show raw light reading
-        uint16_t light = readADC(LDR_CHANNEL);
-        char buf[5];
-        buf[0] = '0' + (light / 1000) % 10;
-        buf[1] = '0' + (light / 100) % 10;
-        buf[2] = '0' + (light / 10) % 10;
-        buf[3] = '0' + light % 10;
-        buf[4] = '\0';
-        LCD_drawString(4, LCD_HEIGHT - 12, buf, fg_color, bg_color);
 
         // Game logic
         if (!ispause) { 
