@@ -1,9 +1,9 @@
 /*
  * ESE519_Lab4_Pong_Starter.c
- * Part D
- *
- * Created: 9/21/2021 21:21:21 AM
- * Author : Aditri Schar
+ * Part E
+ * Level 1 - Physical Pause Button
+ * Level 2 - Choose difficulty level with ESP32
+ * Level 3 - Photoresistor Dark mode
  */ 
 
 #define F_CPU 16000000UL
@@ -31,6 +31,15 @@ static int16_t player_score;        // Player score
 static int16_t computer_x, computer_y;  // Computer paddle
 static int16_t computer_score;       // Computer score
 
+// Photoresistor mode
+#define LDR_CHANNEL 1
+#define LDR_DARK_BELOW 550      // Dark below this
+#define LDR_LIGHT_ABOVE 700     // Light above this
+#define THEME_CHECK_FRAMES 10
+
+static uint16_t bg_color = WHITE;
+static uint16_t fg_color = BLACK;
+static uint8_t dark_mode = 0;
 
 // Configure ADC, GPIO Pins, Buzzer, DC Motor
 void peripheral_init(void) {
@@ -50,7 +59,7 @@ void peripheral_init(void) {
     ADMUX &= ~(1 << REFS1);
     ADCSRA |= (1 << ADPS0) | (1 << ADPS1) | (1 << ADPS2); // 128 prescaler
     ADMUX &= ~((1 << MUX0) | (1 << MUX1) | (1 << MUX2) | (1 << MUX3));
-    DIDR0 |= (1 << ADC0D);
+    DIDR0 |= (1 << ADC0D) | (1 << ADC1D);
     ADCSRA |= (1 << ADEN);
 
     // Timer 2 DC motor PD3 (Fast PWM Mode 3)
@@ -70,6 +79,10 @@ void peripheral_init(void) {
     // Physical pause button PC3
     DDRC &= ~(1 << DDC3);
     PORTC |= (1 << PORTC3);
+
+    // Photoresistor on PC1 (input, no pull-up)
+    DDRC &= ~(1 << DDC1);
+    PORTC &= ~(1 << PORTC1);
 }
 
 // Read analog channel from ADC
@@ -129,7 +142,7 @@ void motor_spin(void) {
 
 // Reset ball position and velocity
 void reset_ball(void) {
-    LCD_drawCircle(ball_x, ball_y, BALL_SIZE, WHITE);    // Erase ball
+    LCD_drawCircle(ball_x, ball_y, BALL_SIZE, bg_color);    // Erase ball
     
     // Reset to center
     ball_x = LCD_WIDTH / 2;
@@ -153,12 +166,36 @@ void display_score(void) {
     score[1] = ':';
     score[2] = '0' + computer_score;
     score[3] = '\0';
-    LCD_drawString((LCD_WIDTH / 2) - 9, 4, score, BLACK, WHITE);
+    LCD_drawString((LCD_WIDTH / 2) - 9, 4, score, fg_color, bg_color);
+}
+
+// Redraw screen when theme changes
+void redraw_screen(void) {
+    LCD_setScreen(bg_color);
+    LCD_drawBlock(player_x, player_y, player_x + PADDLE_WIDTH, player_y + PADDLE_HEIGHT, MAGENTA);
+    LCD_drawBlock(computer_x, computer_y, computer_x + PADDLE_WIDTH, computer_y + PADDLE_HEIGHT, GREEN);
+    display_score();
+}
+
+// Read photoresistor and update theme
+uint8_t update_theme(void) {
+    uint16_t light = readADC(LDR_CHANNEL);
+
+    if (!dark_mode && light < LDR_DARK_BELOW) {
+        dark_mode = 1; bg_color = BLACK; fg_color = WHITE;
+        return 1;
+    }
+    if (dark_mode && light > LDR_LIGHT_ABOVE) {
+        dark_mode = 0; bg_color = WHITE; fg_color = BLACK;
+        return 1;
+    }
+    return 0;
 }
 
 // Initialize game
 void game_init(void) {
-    LCD_setScreen(WHITE);   // Clear screen
+    update_theme();
+    LCD_setScreen(bg_color);   // Clear screen
 
     // Player paddle
     player_x = PADDLE_EDGE;
@@ -168,7 +205,7 @@ void game_init(void) {
     // Computer paddle
     computer_x = LCD_WIDTH - PADDLE_WIDTH - PADDLE_EDGE;
     computer_y = (LCD_HEIGHT - PADDLE_HEIGHT) / 2;
-    LCD_drawBlock(computer_x, computer_y, computer_x + PADDLE_WIDTH, computer_y + PADDLE_HEIGHT, YELLOW);
+    LCD_drawBlock(computer_x, computer_y, computer_x + PADDLE_WIDTH, computer_y + PADDLE_HEIGHT, GREEN);
 
     player_score = 0;
     computer_score = 0;
@@ -177,7 +214,7 @@ void game_init(void) {
     display_score();
 }
 
-// Read joystick input player, update tracking for Computer
+// Read joystick/ ESP32 and update paddles
 void update_paddles(void) {
     uint16_t joystick = readADC(0);
     int16_t old_player_y = player_y;
@@ -186,7 +223,7 @@ void update_paddles(void) {
     uint8_t esp32_up = (PINC & (1 << PC4)) ? 1 : 0;
     uint8_t esp32_down = (PINC & (1 << PC5)) ? 1 : 0;
     
-    // Update player position based on ESP32 inputs
+    // Update player position
     if ((joystick < JOYSTICK_UP) || esp32_up) {
         if (player_y > 0) player_y -= 2;
     }
@@ -196,7 +233,7 @@ void update_paddles(void) {
 
     // Erase old paddle if Player moved
     if (player_y != old_player_y){
-        LCD_drawBlock(player_x, old_player_y, player_x + PADDLE_WIDTH, old_player_y + PADDLE_HEIGHT, WHITE);
+        LCD_drawBlock(player_x, old_player_y, player_x + PADDLE_WIDTH, old_player_y + PADDLE_HEIGHT, bg_color);
         LCD_drawBlock(player_x, player_y, player_x + PADDLE_WIDTH, player_y + PADDLE_HEIGHT, MAGENTA);
     }
 
@@ -215,14 +252,14 @@ void update_paddles(void) {
 
     // Erase old paddle if Computer moved
     if (computer_y != old_computer_y){
-        LCD_drawBlock(computer_x, old_computer_y, computer_x + PADDLE_WIDTH, old_computer_y + PADDLE_HEIGHT, WHITE);
+        LCD_drawBlock(computer_x, old_computer_y, computer_x + PADDLE_WIDTH, old_computer_y + PADDLE_HEIGHT, bg_color);
         LCD_drawBlock(computer_x, computer_y, computer_x + PADDLE_WIDTH, computer_y + PADDLE_HEIGHT, GREEN);
     }
 }
 
 // Update ball position
 void update_ball(void) {
-    LCD_drawCircle(ball_x, ball_y, BALL_SIZE, WHITE);    // Erase ball
+    LCD_drawCircle(ball_x, ball_y, BALL_SIZE, bg_color);    // Erase ball
 
     // ESP32 difficulty slider (1x = Easy(0), 2x = Hard(1))
     uint8_t difficulty_mode = (PINC & (1 << PINC2)) ? 1 : 0;
@@ -269,7 +306,7 @@ void update_ball(void) {
         reset_ball();
     }
     
-    LCD_drawCircle(ball_x, ball_y, BALL_SIZE, BLACK);    // Draw new ball
+    LCD_drawCircle(ball_x, ball_y, BALL_SIZE, fg_color);    // Draw new ball
     display_score();
 }
 
@@ -286,40 +323,57 @@ int main(void)
 
     uint8_t ispause = 0;    // Pause state
     uint8_t last_state = (PINC & (1 << PINC3)) ? 1 : 0;
+    uint8_t frame_count = 0;
                 
     while (1) 
     {   
         uint8_t button_state = (PINC & (1 << PINC3)) ? 1 : 0;   // Current button state
 
-        // Active-LOW trigger for internal pull-up (1 -> 0 transition when pressed)
+        // Active-LOW pause trigger
         if (last_state == 1 && button_state == 0) {
             ispause = !ispause;
 
             if (ispause) {
-                LCD_drawString(LCD_WIDTH / 2, LCD_HEIGHT / 2, "PAUSE", BLACK, WHITE);
+                LCD_drawString(LCD_WIDTH / 2, LCD_HEIGHT / 2, "PAUSE", fg_color, bg_color);
             }
             else {
-                LCD_drawString(LCD_WIDTH / 2, LCD_HEIGHT / 2, "PAUSE", WHITE, WHITE);
+                LCD_drawString(LCD_WIDTH / 2, LCD_HEIGHT / 2, "PAUSE", bg_color, bg_color);
             }
 
             _delay_ms(150); // Debounce delay
         }
 
         last_state = button_state;    // Update on each loop
+        
+        // TEMP DEBUG: show raw light reading
+        uint16_t light = readADC(LDR_CHANNEL);
+        char buf[5];
+        buf[0] = '0' + (light / 1000) % 10;
+        buf[1] = '0' + (light / 100) % 10;
+        buf[2] = '0' + (light / 10) % 10;
+        buf[3] = '0' + light % 10;
+        buf[4] = '\0';
+        LCD_drawString(4, LCD_HEIGHT - 12, buf, fg_color, bg_color);
 
         // Game logic
         if (!ispause) { 
+            // Dark mode check every few frames
+            if (++frame_count >= THEME_CHECK_FRAMES) {
+                frame_count = 0;
+                if (update_theme()) redraw_screen();
+            }
+
             update_paddles();
             update_ball();
 
             // Check Match Win
             if (player_score >= WINNING_SCORE || computer_score >= WINNING_SCORE) {
                 if (player_score >= WINNING_SCORE) {
-                    LCD_drawString(LCD_WIDTH / 2, LCD_HEIGHT / 2, "PLAYER WINS!", MAGENTA, WHITE);
+                    LCD_drawString(LCD_WIDTH / 2, LCD_HEIGHT / 2, "PLAYER WINS!", MAGENTA, bg_color);
                     motor_spin();       // Celebration
                 }
                 else {
-                    LCD_drawString(LCD_WIDTH / 2, LCD_HEIGHT / 2, "COMPUTER WINS!", GREEN, WHITE);
+                    LCD_drawString(LCD_WIDTH / 2, LCD_HEIGHT / 2, "COMPUTER WINS!", GREEN, bg_color);
                     motor_spin();       // Celebration
                 }
 
